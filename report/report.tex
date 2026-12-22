@@ -1,0 +1,88 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[british]{babel}
+\usepackage{lmodern,microtype,amsmath,amssymb,graphicx,booktabs,siunitx,xcolor}
+\usepackage[margin=25mm]{geometry}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{xurl}
+\emergencystretch=2em
+\graphicspath{{../figures/}{figures/}}
+\setlength{\bibsep}{2pt}
+\renewcommand{\bibfont}{\small}
+\setcounter{topnumber}{3}\renewcommand{\topfraction}{.9}\renewcommand{\textfraction}{.07}\renewcommand{\floatpagefraction}{.8}
+% ---- text ----
+\title{Choosing between rolling, wheel-walking and crawling}
+\author{Peter Metry}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+A rover with an active suspension can roll, push itself forward with some wheels locked, or move one wheel at a time. Rolling is fastest and gets stuck first. I modelled the three gaits on 140 random soils and trained a policy that picks one every half metre from the measured slope, the slip of the last steps and a rough visual guess of the soil. On unseen soils it needed 41\,\% less time and energy, counted together, than a rule with hand-set thresholds. Most of that came from tuning, though: the same rule with thresholds optimised by search was 28\,\% better than the hand-set one, and the policy beat this tuned rule by 18\,\%. With the soil and the terrain known in advance the cost would fall by another 40\,\%, so knowing the soil is worth more than a better decision rule.
+\end{abstract}
+
+\section{Three ways to move}
+Exploration rovers roll almost all the time. A suspension that can change the distance between the axles allows gaits in which some wheels stand still. \citet{moreland2011} describe inching, where one axle is locked while the other moves, and explain why it pulls better: soil under a wheel that does not spin is sheared evenly over the whole contact and offers more resistance. \citet{perezdelpulgar2019} study how a reconfigurable rover should choose its locomotion mode. The question here is the same, with a learned choice and with soils that the rover cannot see.
+
+The model is quasi-static. The rover weighs \SI{240}{N} on its planet and has four wheels with the terramechanics of \citet{wong1967}.
+\begin{description}
+\item[Rolling] uses all wheels at \SI{10}{cm/s}. Slip follows from the balance between drawbar pull and the weight along the slope.
+\item[Wheel-walking] locks two wheels while the suspension pushes the other two by \SI{20}{cm}; a full cycle takes \SI{9}{s}. The locked wheels are assumed to carry 56\,\% of the load.
+\item[Crawling] moves one wheel while three stay locked with 80\,\% of the load, and takes \SI{22}{s} per cycle.
+\end{description}
+A locked wheel still slides by a distance $d$ before the soil holds it. With thrust growing as $1-e^{-d/K}$, the anchored gaits lose $d$ on every stroke, and they fail when the required thrust exceeds what the soil can give.
+
+Fig.~\ref{fig:gaits} shows the outcome for four reference soils. Rolling is about five times faster than wheel-walking and more than ten times faster than crawling as long as the ground is easy, and it uses a fraction of the energy. In loose ejecta it fails at the first positive slope, while crawling still climbs \SI{17}{\degree}.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{gaits}
+\caption{Speed and energy per metre of the three gaits. A cross marks the steepest slope a gait can climb.}\label{fig:gaits}\end{figure}
+
+\section{The decision problem}
+A traverse is \SI{100}{m} long with slopes between $-8$ and \SI{28}{\degree}. The soil changes every 6 to \SI{25}{m}. Every \SI{0.5}{m} the rover picks a gait. Its cost is time in seconds plus energy in units of \SI{60}{J}. Changing gait costs \SI{25}{s} and \SI{900}{J}. If a gait cannot climb, the rover is stuck: it loses \SI{15}{min} and has to crawl out.
+
+The rover measures the slope here and, less accurately, over the next metres. It knows the slip of its last two steps. A camera classifies the soil as weak, medium or strong and is right in 70\,\% of cases plus lucky guesses.
+
+I trained a double deep Q-network~\cite{vanhasselt2016} with two hidden layers of 96 units on 80 random soils. Three networks were trained with different seeds, each for 700 rounds of 64 traverses. Training was unstable: the cost on validation traverses went up and down by 10 to 20\,\%, so the best checkpoint of each run was kept. The policy is compared with
+\begin{itemize}
+\item one gait all the time;
+\item a hand-set rule that leaves rolling when slip exceeds 0.45 or slope exceeds \SI{17}{\degree}, crawls if wheel-walking slips as well, and rolls again on gentle ground;
+\item the same rule with its six thresholds tuned by the cross-entropy method on the training soils;
+\item dynamic programming with full knowledge of soil and slope, which gives the lowest possible cost.
+\end{itemize}
+
+\section{Results}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{policies}
+\caption{(a) Mean cost of 600 traverses on 60 soils that were not used for training; error bars are 95\,\% intervals and circles are the three trained networks. (b) Share of the distance covered in each gait. (c) Cost against the reliability of the camera's soil guess. Always rolling is off the scale at 83\,000~s.}\label{fig:pol}\end{figure}
+
+\begin{table}[t]\centering\small\caption{Mean results per \SI{100}{m} traverse on unseen soils.}\label{tab:p}
+\begin{tabular}{lccccc}\toprule
+& cost [s] & time [h] & energy [kJ] & times stuck & gait changes\\\midrule
+always rolling & 83\,300 & 16.1 & 1528 & 57.2 & 0\\
+always wheel-walking & 21\,100 & 3.9 & 412 & 9.2 & 1\\
+always crawling & 21\,900 & 3.7 & 514 & 0.3 & 1\\
+hand-set rule & 18\,900 & 3.4 & 395 & 6.0 & 23.5\\
+tuned rule & 13\,700 & 2.4 & 295 & 2.5 & 12.1\\
+learned policy & 11\,200 & 2.0 & 234 & 2.9 & 13.0\\
+full knowledge & 6\,600 & 1.2 & 149 & 0.3 & 12.1\\\bottomrule
+\end{tabular}\end{table}
+
+The learned policy costs 11\,200 per traverse, against 18\,900 for the hand-set rule (Table~\ref{tab:p}). If the comparison stopped there it would be misleading. Tuning the thresholds of the rule brings it to 13\,700. The policy is still better, by $2500\pm280$ per traverse, and wins 78\,\% of the traverses. The other two networks reach 12\,400 and 11\,900, so the margin over the tuned rule is between 10 and 18\,\%, depending on the training run.
+
+The tuned rule and the policy play differently. The rule rolls only 29\,\% of the distance and leaves rolling at \SI{8}{\degree}, because it cannot tell good soil from bad. The policy rolls 55\,\% and takes more risk where the camera reports strong soil (Fig.~\ref{fig:trav}). It gets stuck slightly more often than the tuned rule, 2.9 times against 2.5. For a mission that must not get stuck at all, the penalty of \SI{15}{min} is too small, and always crawling is the safest choice in the table.
+
+The value of the camera is shown in Fig.~\ref{fig:pol}c. If its guess is pure chance the policy costs 14\,700 and is worse than the tuned rule, since it was trained to trust the camera to some extent. It becomes better once the camera adds about 20\,\% of correct identifications to chance.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{traverse}
+\caption{One traverse. The tuned rule crawls through both weak and medium soil; the policy uses wheel-walking for most of it and rolls more.}\label{fig:trav}\end{figure}
+
+\section{Limits}
+The gait model is simple. Load shares and cycle times are assumed, not measured, and nothing is said about the transitions between gaits or about stability on side slopes. The cost of getting stuck is a number I chose, and the ranking of the gaits depends on it. All soils, including the unseen ones, come from the same random family.
+
+With full knowledge of soil and slope the cost would be 6\,600. The gap to the policy is larger than the gap between the policy and the tuned rule, which suggests that better sensing of the soil ahead deserves more attention than the learning algorithm. The code and all results are at \url{https://github.com/petermetry/rover-multigait-locomotion}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}
