@@ -54,5 +54,3 @@ python animate.py   # the two animations; needs ffmpeg
 ## Limits
 
 The gait model is quasi-static, with assumed load shares and cycle times. The cost of getting stuck (15 min) is a choice, and the ranking of the gaits depends on it.
-
-The topic is one of the open challenges listed in the SPRING Lab lecture of the course Space Robotic Systems, Sapienza University of Rome.
