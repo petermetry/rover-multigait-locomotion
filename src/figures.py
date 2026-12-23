@@ -3,25 +3,12 @@
 import itertools, json, torch
 from plotstyle import *
 from run import *
+from tuned_rule import tuned
 
 F = os.path.join(here, "..", "figures")
 R = json.load(open(f"{OUT}/results.json"))
 Z = np.load(f"{OUT}/banks.npz")
 tr, te = Z["train"], Z["test"]
-
-
-def tuned(p):
-    return lambda e: _rule(e, *p)
-
-
-def _rule(e, up, sl1, crawl, sl2, back, down):
-    """Same structure as the hand rule with six free thresholds; a gait never slips below `back` deg are ignored."""
-    a, s, sl = e.mode.copy(), e.hist[:, 0], e.slope[:, e.i]
-    w = (a == 0) & ((s > up) | (sl > sl1))
-    c = ((a == 1) | w) & ((s > crawl) & (a == 1) | (sl > sl2))
-    a = np.where(w, 1, a)
-    a = np.where(c, 2, a)
-    return np.where((a > 0) & (sl < back) & (s < down), 0, a)
 
 
 if "tuned rule" not in R["results"]:
