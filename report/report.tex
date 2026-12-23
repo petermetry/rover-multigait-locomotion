@@ -33,7 +33,11 @@ The model is quasi-static. The rover weighs \SI{240}{N} on its planet and has fo
 \item[Wheel-walking] locks two wheels while the suspension pushes the other two by \SI{20}{cm}; a full cycle takes \SI{9}{s}. The locked wheels are assumed to carry 56\,\% of the load.
 \item[Crawling] moves one wheel while three stay locked with 80\,\% of the load, and takes \SI{22}{s} per cycle.
 \end{description}
-A locked wheel still slides by a distance $d$ before the soil holds it. With thrust growing as $1-e^{-d/K}$, the anchored gaits lose $d$ on every stroke, and they fail when the required thrust exceeds what the soil can give.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{steps}
+\caption{(a) One cycle of wheel-walking and (b) of crawling, seen from the side. White wheels move, dark ones are locked, pale ones are on the far side. (c--e) Path of every wheel on loose ejecta at \SI{10}{\degree}. In wheel-walking the far wheels move together with the near ones.}\label{fig:steps}\end{figure}
+
+A locked wheel still slides by a distance $d$ before the soil holds it. With thrust growing as $1-e^{-d/K}$, the anchored gaits lose $d$ on every stroke, and they fail when the required thrust exceeds what the soil can give. Fig.~\ref{fig:steps} shows the cycles on loose ejecta at a slope of \SI{10}{\degree}. The wheels that hold slide back by \SI{3.9}{cm} during each push of wheel-walking and by \SI{1.5}{cm} in crawling, and rolling makes no progress at all.
 
 Fig.~\ref{fig:gaits} shows the outcome for four reference soils. Rolling is about five times faster than wheel-walking and more than ten times faster than crawling as long as the ground is easy, and it uses a fraction of the energy. In loose ejecta it fails at the first positive slope, while crawling still climbs \SI{17}{\degree}.
 

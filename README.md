@@ -2,6 +2,12 @@
 
 A rover with an active suspension can roll, push itself forward with two wheels locked, or move one wheel at a time. Rolling is fast and gets stuck first. A policy trained with reinforcement learning (double DQN) picks a gait every half metre from slope, recent slip and a rough visual guess of the soil.
 
+![The three gaits side by side](figures/three_gaits.gif)
+
+All three on loose ejecta at 10 deg. Rolling only spins. Wheel-walking moves at 1.4 cm/s and crawling at 0.6 cm/s.
+
+![Steps of the two anchored gaits](figures/steps.png)
+
 ![Gaits](figures/gaits.png)
 
 ## Results
@@ -22,6 +28,10 @@ Mean of 600 traverses of 100 m on 60 soils that were not used for training:
 
 ![Policies](figures/policies.png)
 
+One traverse, with the tuned rule and with the learned policy:
+
+![One traverse](figures/traverse.gif)
+
 Details in [`report/report.pdf`](report/report.pdf).
 
 ## Run it
@@ -31,6 +41,8 @@ pip install -r requirements.txt
 cd src
 python run.py       # soil banks and three training runs; about 20 min
 python figures.py   # also tunes the slip rule on the first run
+python explain.py   # steps.png
+python animate.py   # the two animations; needs ffmpeg
 ```
 
 | file | purpose |
